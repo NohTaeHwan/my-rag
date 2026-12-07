@@ -4,15 +4,17 @@ type Props = {
   value: string;
   onChange: (value: string) => void;
   onSubmit: (question: string) => void;
-  /** 답변 준비 중 등 제출을 막아야 할 때 true. */
+  /** 답변 준비 중·선택된 KB 없음 등 제출을 막아야 할 때 true. */
   busy: boolean;
+  /** 입력창 위에 띄울 브라우저 저장 실패·불러오기 실패 안내. 없으면 null. */
+  notice: string | null;
 };
 
 /**
  * 질문 입력창. Enter 전송, Shift+Enter 줄바꿈, 한글 조합 중 Enter 무시,
  * 공백만 입력·busy 상태에서는 제출하지 않는다.
  */
-const Composer = forwardRef<HTMLTextAreaElement, Props>(function Composer({ value, onChange, onSubmit, busy }, ref) {
+const Composer = forwardRef<HTMLTextAreaElement, Props>(function Composer({ value, onChange, onSubmit, busy, notice }, ref) {
   const question = value.trim();
   const disabled = busy || question === '';
 
@@ -29,9 +31,10 @@ const Composer = forwardRef<HTMLTextAreaElement, Props>(function Composer({ valu
   }
 
   return (
-    <div className="composer-area">
-      <div className="composer-shell">
-        <form className="composer" onSubmit={submit}>
+    <div className="compose-wrap">
+      <div className="compose-width">
+        {notice && <p className="storage-notice" role="alert">{notice}</p>}
+        <form className="compose" onSubmit={submit}>
           <textarea
             ref={ref}
             aria-label="질문 입력"
@@ -41,14 +44,11 @@ const Composer = forwardRef<HTMLTextAreaElement, Props>(function Composer({ valu
             onChange={(e) => onChange(e.target.value)}
             onKeyDown={onKeyDown}
           />
-          <div className="composer-bottom">
-            <span className="scope-pill">기본 지식 공간</span>
-            <button type="submit" className="send" aria-label="질문 보내기" disabled={disabled}>
-              <svg className="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 19V5m0 0-6 6m6-6 6 6" /></svg>
-            </button>
-          </div>
+          <button type="submit" className="send" aria-label="질문 보내기" disabled={disabled}>
+            <svg className="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 19V5m0 0-6 6m6-6 6 6" /></svg>
+          </button>
         </form>
-        <div className="composer-hint">Enter로 전송 · Shift + Enter로 줄바꿈 · 질문마다 따로 답하며 이전 대화는 참고하지 않습니다</div>
+        <p className="compose-note">Enter 전송 · Shift+Enter 줄바꿈 · 현재 지식 공간의 문서만 참조하며 이전 대화는 답변에 전달되지 않습니다</p>
       </div>
     </div>
   );

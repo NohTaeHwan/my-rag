@@ -22,10 +22,6 @@ const SUGGESTIONS = [
   { label: '주의할 점 찾아보기', question: '이 문서에서 주의해야 할 점은?' },
 ];
 
-const mark = (
-  <svg className="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 4h14v14H9l-4 3V4z" /><path d="M9 9h6M9 13h4" /></svg>
-);
-
 function TurnResult({ turn }: { turn: Turn }) {
   switch (turn.status) {
     case 'loading':
@@ -58,18 +54,20 @@ function TurnResult({ turn }: { turn: Turn }) {
 
 type Props = {
   turns: Turn[];
+  /** 보관 한도로 이 KB의 오래된 턴이 실제 삭제됐으면 true. 맨 위에 클릭할 수 없는 구분선만 표시한다(복원 기능 아님). */
+  trimmed: boolean;
   onSuggest: (question: string) => void;
 };
 
 /** 대화 영역: 질문이 없으면 빈 화면, 있으면 질문과 답변 상태를 순서대로 보여준다. */
-export default function ChatView({ turns, onSuggest }: Props) {
+export default function ChatView({ turns, trimmed, onSuggest }: Props) {
   return (
     <div className="thread" role="log" aria-label="대화" aria-live="polite">
+      {trimmed && <div className="trimmed-note" role="separator">오래된 대화는 삭제되었습니다</div>}
       {turns.length === 0 ? (
         <div className="empty">
-          <div className="empty-overline">내 문서를 더 깊이 이해하는 방법</div>
-          <h2>읽어둔 문서에,<br />다시 질문하세요.</h2>
-          <p>지식 공간의 문서에서 근거를 찾고, 출처와 함께 답합니다.</p>
+          <h2>어떤 문서가 궁금하신가요?</h2>
+          <p>선택한 지식 공간의 문서에서 근거를 찾고, 출처와 함께 답합니다.</p>
           <div className="suggestions">
             {SUGGESTIONS.map((s) => (
               <button type="button" key={s.label} onClick={() => onSuggest(s.question)}>{s.label} ↗</button>
@@ -80,12 +78,8 @@ export default function ChatView({ turns, onSuggest }: Props) {
         turns.map((turn, i) => (
           <div className="turn" key={i}>
             <div className="user-row"><div className="user-bubble">{turn.question}</div></div>
-            <div className="answer-layout">
-              <span className="answer-mark">{mark}</span>
-              <div className="answer-content">
-                <div className="answer-head">문서와 대화{turn.status === 'loading' ? ' · 답변 준비 중' : ''}</div>
-                <TurnResult turn={turn} />
-              </div>
+            <div className="reply">
+              <TurnResult turn={turn} />
             </div>
           </div>
         ))

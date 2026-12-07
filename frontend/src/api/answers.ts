@@ -1,8 +1,5 @@
 import type { Source } from '../components/SourceList';
 
-/** 현재 MVP의 기본 Knowledge Base ID. 화면의 '기본 지식 공간'은 이 ID의 표시 이름일 뿐이다. */
-export const DEFAULT_KNOWLEDGE_BASE_ID = 1;
-
 /** 답변 대기 한도(LLM 60초 + 검색·네트워크 여유). 클라이언트만 기다림을 멈추며 서버 처리 취소는 보장하지 않는다. */
 export const ANSWER_TIMEOUT_MS = 120_000;
 
@@ -37,16 +34,23 @@ function parseAnswer(body: unknown): Answer {
 }
 
 /**
- * 같은 출처 {@code POST /api/answers}로 질문을 보낸다. 사용자 ID·이전 대화는 보내지 않는다.
+ * 같은 출처 {@code POST /api/answers}로 질문과 선택된 KB ID를 보낸다. 사용자 ID·이전 대화는 보내지 않는다.
  * fetch가 신호를 따르지 않아도 취소·타임아웃 시점에 바로 끝나며, 끝나면 타이머를 제거한다.
  *
- * @param question  공백이 아닌 질문(호출 측에서 trim)
+ * @param question        공백이 아닌 질문(호출 측에서 trim)
+ * @param knowledgeBaseId 화면에서 선택한 KB ID. 양의 정수가 아니면 요청하지 않고 bad-request로 끝난다(기본값으로 대체하지 않음).
  * @param signal    새 대화 등으로 요청을 취소할 신호. 취소되면 AbortError를 그대로 던진다.
  * @param timeoutMs 응답 대기 한도
- * @throws AnswerError 비정상 HTTP·네트워크 실패·응답 형식 불일치·타임아웃
+ * @throws AnswerError 잘못된 KB ID·비정상 HTTP·네트워크 실패·응답 형식 불일치·타임아웃
  */
-export async function requestAnswer(question: string, signal: AbortSignal, timeoutMs = ANSWER_TIMEOUT_MS): Promise<Answer> {
+export async function requestAnswer(
+  question: string,
+  knowledgeBaseId: number,
+  signal: AbortSignal,
+  timeoutMs = ANSWER_TIMEOUT_MS,
+): Promise<Answer> {
   if (signal.aborted) throw signal.reason; // 이미 취소됐으면 요청·타이머를 만들지 않는다
+  if (!isInt(knowledgeBaseId) || knowledgeBaseId <= 0) throw new AnswerError('bad-request');
   const inner = new AbortController();
   let timer: ReturnType<typeof setTimeout> | undefined;
   let onAbort = () => {};
@@ -62,20 +66,20 @@ export async function requestAnswer(question: string, signal: AbortSignal, timeo
   });
   signal.addEventListener('abort', onAbort, { once: true });
   try {
-    return await Promise.race([fetchAnswer(question, inner.signal), guard]);
+    return await Promise.race([fetchAnswer(question, knowledgeBaseId, inner.signal), guard]);
   } finally {
     clearTimeout(timer);
     signal.removeEventListener('abort', onAbort);
   }
 }
 
-async function fetchAnswer(question: string, signal: AbortSignal): Promise<Answer> {
+async function fetchAnswer(question: string, knowledgeBaseId: number, signal: AbortSignal): Promise<Answer> {
   let response: Response;
   try {
     response = await fetch('/api/answers', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ question, knowledgeBaseId: DEFAULT_KNOWLEDGE_BASE_ID }),
+      body: JSON.stringify({ question, knowledgeBaseId }),
       signal,
     });
   } catch (e) {

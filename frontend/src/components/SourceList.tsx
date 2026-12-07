@@ -7,13 +7,17 @@ export type Source = {
   chunkIndex: number;
 };
 
-/** 답변 아래의 출처 목록. 제목·문서 ID·구간 번호만 보여준다. */
-export default function SourceList({ sources }: { sources: Source[] }) {
+/**
+ * 출처 목록. 제목·문서 ID·구간 번호만 보여준다.
+ *
+ * @param title 목록 제목이자 목록의 접근 가능한 이름. 답변 본문은 기본값, 오른쪽 패널은 '최근 답변의 출처'를 쓴다.
+ */
+export default function SourceList({ sources, title = '참고한 문서' }: { sources: Source[]; title?: string }) {
   // 답변마다 SourceList가 렌더되므로 제목 id는 인스턴스별로 고유해야 한다.
   const titleId = useId();
   return (
     <section className="references">
-      <h3 className="references-title" id={titleId}>참고한 문서</h3>
+      <h3 className="references-title" id={titleId}>{title}</h3>
       <ul className="source-list" aria-labelledby={titleId}>
         {sources.map((source) => (
           <li className="source" key={`${source.documentId}-${source.chunkIndex}`}>
